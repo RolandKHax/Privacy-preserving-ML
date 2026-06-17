@@ -1,0 +1,15 @@
+Nom du Projet: Privacy-preserving ML (federated learning / DP)
+
+- But : Prototyper entraînement fédéré ou DP-SGD.
+- Frameworks : Flower, PySyft, Opacus (PyTorch).
+- Métriques : Utility vs privacy (ε), communication cost.
+- Livrable : Slides + expérimentation reproducible.
+
+
+Conseils pratiques pour la présentation / mini-projet
+
+- Structure diapo : motivation → méthode → résultats (tables + visuels) → limitations → extensions.
+- Code : notebook reproductible + requirements.txt / environment.yml + README clair.
+- Démonstration : 1 minute vidéo ou live demo (Gradio) multiplie l’impact.
+- Évaluation : compare toujours à un baseline simple (ex : logistic / mean predictor).
+- Ressources : Hugging Face datasets & transformers, TensorFlow Datasets, Kaggle, Papers with Code.

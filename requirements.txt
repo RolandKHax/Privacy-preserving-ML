@@ -1,0 +1,3 @@
+# No external runtime dependency is required.
+# The project uses the Python standard library to remain reproducible offline.
+

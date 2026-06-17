@@ -1,0 +1,403 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{geometry}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{microtype}
+\usepackage{titlesec}
+
+\geometry{margin=2.15cm}
+\setlength{\parskip}{0.55em}
+\setlength{\parindent}{0pt}
+\setlength{\headheight}{24pt}
+\renewcommand{\arraystretch}{1.18}
+
+\definecolor{ink}{HTML}{1D2433}
+\definecolor{muted}{HTML}{5B6475}
+\definecolor{brand}{HTML}{7157FF}
+\definecolor{branddark}{HTML}{3A2D8F}
+\definecolor{softviolet}{HTML}{F1EFFF}
+\definecolor{softgreen}{HTML}{EDF9F1}
+\definecolor{softamber}{HTML}{FFF6E3}
+\definecolor{linegray}{HTML}{D9DEE8}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=branddark,
+  urlcolor=branddark,
+  pdftitle={Rapport final - Privacy-preserving ML},
+  pdfauthor={Projet Deep Learning},
+  pdfsubject={Federated learning, differential privacy, DP-FedAvg}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\textcolor{muted}{Privacy-preserving ML}}
+\rhead{\textcolor{muted}{Rapport final}}
+\cfoot{\textcolor{muted}{Page \thepage\ sur \pageref{LastPage}}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{linegray}\leaders\hrule height \headrulewidth\hfill}}
+
+\titleformat{\section}{\Large\bfseries\color{branddark}}{\thesection}{0.7em}{}
+\titleformat{\subsection}{\large\bfseries\color{ink}}{\thesubsection}{0.7em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{ink}}{\thesubsubsection}{0.7em}{}
+
+\newcommand{\pill}[2]{%
+  \fcolorbox{#1}{#1!10}{\strut\hspace{0.6em}\textcolor{#1}{\textbf{#2}}\hspace{0.6em}}%
+}
+
+\newcommand{\callout}[3]{%
+  \begin{center}
+  \fcolorbox{#1}{#2}{%
+    \begin{minipage}{0.92\linewidth}
+    \textbf{#3}
+    \end{minipage}}
+  \end{center}
+}
+
+\newcommand{\metricbox}[3]{%
+  \fcolorbox{linegray}{#1}{%
+    \begin{minipage}{0.28\linewidth}
+      \centering
+      {\Large\bfseries #2}\\
+      {\small\textcolor{muted}{#3}}
+    \end{minipage}}
+}
+
+\begin{document}
+
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\pagecolor{softviolet}
+\color{ink}
+\vspace*{1.2cm}
+{\Huge\bfseries Rapport final}\\[0.25cm]
+{\Huge\bfseries Privacy-preserving ML}\\[0.45cm]
+{\Large Federated learning, confidentialite differentielle et compromis utility/privacy}\\[1.0cm]
+
+\noindent\textcolor{brand}{\rule{\linewidth}{1.2pt}}\\[0.8cm]
+
+\begin{minipage}{0.58\linewidth}
+Ce rapport presente un projet complet de machine learning preserveur de vie privee. Il compare un entrainement centralise, un apprentissage federe FedAvg et une variante DP-FedAvg avec clipping client-level et bruit gaussien.
+\end{minipage}
+\hfill
+\begin{minipage}{0.34\linewidth}
+\metricbox{white}{0.806}{accuracy FedAvg}\\[0.35cm]
+\metricbox{white}{0.774}{accuracy DP-FedAvg}\\[0.35cm]
+\metricbox{white}{21.10}{epsilon DP}
+\end{minipage}
+
+\vfill
+\begin{tabular}{ll}
+\textbf{Projet} & Privacy-preserving ML \\
+\textbf{Livrable principal} & \texttt{reports/experiment\_results.json} \\
+\textbf{Prototype} & DP-FedAvg client-level \\
+\textbf{Date} & 17 juin 2026 \\
+\end{tabular}
+\end{titlepage}
+\nopagecolor
+\hypersetup{pageanchor=true}
+
+\pagenumbering{roman}
+\tableofcontents
+\newpage
+\pagenumbering{arabic}
+
+\section{Resume executif}
+
+Le projet repond a une problematique centrale du machine learning moderne: comment entrainer un modele utile lorsque les donnees sont sensibles, reparties entre plusieurs acteurs et difficiles a centraliser pour des raisons de confidentialite, de regulation ou de gouvernance. Le prototype realise compare trois scenarios: un baseline centralise, un entrainement federe non prive et un entrainement federe avec confidentialite differentielle.
+
+\callout{brand}{softviolet}{Decision recommandee: utiliser DP-FedAvg comme prototype privacy-preserving. Le modele conserve une utility correcte avec une accuracy de 0.774 et formalise un budget de privacy approximatif de epsilon 21.10 pour delta egal a 1e-5.}
+
+\subsection*{Constats principaux}
+
+\begin{itemize}[leftmargin=*]
+  \item Le baseline centralise atteint une accuracy de \textbf{0.790} et un F1 de \textbf{0.791}.
+  \item FedAvg non prive atteint une accuracy de \textbf{0.806} et un F1 de \textbf{0.810}.
+  \item DP-FedAvg atteint une accuracy de \textbf{0.774} et un F1 de \textbf{0.785}.
+  \item Le cout de communication federe mesure est de \textbf{10 560 bytes}.
+  \item L'epsilon de DP-FedAvg est estime a \textbf{21.10} pour \(\delta = 10^{-5}\).
+\end{itemize}
+
+\section{Contexte et objectifs}
+
+\subsection{Motivation}
+
+De nombreux cas d'usage impliquent des donnees personnelles ou sensibles: donnees medicales, donnees financieres, comportements utilisateurs, logs applicatifs, donnees industrielles ou donnees issues d'appareils mobiles. Dans ces contextes, centraliser les donnees brutes peut etre impossible ou undesirable.
+
+Le privacy-preserving ML cherche a concilier deux objectifs:
+
+\begin{itemize}[leftmargin=*]
+  \item obtenir un modele suffisamment performant pour etre utile;
+  \item reduire l'exposition des donnees individuelles pendant l'entrainement.
+\end{itemize}
+
+\subsection{Objectifs du mini-projet}
+
+Le sujet demande de prototyper un entrainement federe ou une approche DP-SGD, de mesurer l'utility par rapport au niveau de privacy et d'inclure le cout de communication. Le projet couvre ces exigences par une simulation FedAvg et DP-FedAvg reproductible.
+
+\begin{center}
+\begin{tabularx}{0.96\linewidth}{lXc}
+\toprule
+\textbf{Exigence} & \textbf{Realisation} & \textbf{Statut} \\
+\midrule
+Federated learning & Simulation FedAvg multi-clients non-IID & \pill{green}{OK} \\
+Differential privacy & Clipping client-level + bruit gaussien & \pill{green}{OK} \\
+Utility & Accuracy, precision, recall, F1 & \pill{green}{OK} \\
+Privacy & Epsilon et delta documentes & \pill{green}{OK} \\
+Communication cost & Bytes echanges client/serveur & \pill{green}{OK} \\
+Reproductibilite & Seeds, scripts, tests, JSON & \pill{green}{OK} \\
+Slides & \texttt{slides/presentation.md} & \pill{green}{OK} \\
+Rapport & Markdown + LaTeX/PDF & \pill{green}{OK} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Cadre theorique}
+
+\subsection{Apprentissage federe}
+
+L'apprentissage federe consiste a entrainer un modele global sans centraliser les donnees brutes. Chaque client conserve ses donnees localement, calcule une mise a jour du modele, puis envoie cette mise a jour a un serveur d'agregation. Le serveur combine les mises a jour pour produire un nouveau modele global.
+
+Le principal benefice est organisationnel et privacy-oriented: les donnees restent chez les clients. Toutefois, les gradients ou updates peuvent encore reveler de l'information sensible, d'ou l'interet de la confidentialite differentielle.
+
+\subsection{FedAvg}
+
+FedAvg est l'un des algorithmes de reference de l'apprentissage federe. A chaque round:
+
+\begin{enumerate}[leftmargin=*]
+  \item le serveur selectionne un sous-ensemble de clients;
+  \item chaque client entraine localement le modele global;
+  \item chaque client renvoie une mise a jour;
+  \item le serveur moyenne les updates;
+  \item le modele global est actualise.
+\end{enumerate}
+
+\subsection{Confidentialite differentielle}
+
+La confidentialite differentielle formalise le fait qu'un individu ne doit pas influencer excessivement la sortie d'un mecanisme. Intuitivement, un observateur ne devrait pas pouvoir conclure avec certitude si un exemple ou un client a participe a l'entrainement.
+
+Le budget de privacy est note \(\epsilon\), pour un \(\delta\) fixe. Plus \(\epsilon\) est faible, plus la garantie est forte. En contrepartie, ajouter davantage de bruit degrade souvent l'utility du modele.
+
+\subsection{DP-FedAvg}
+
+Dans ce projet, la confidentialite differentielle est appliquee au niveau client:
+
+\begin{itemize}[leftmargin=*]
+  \item chaque update client est clippee par norme L2;
+  \item les updates clippees sont moyennees;
+  \item un bruit gaussien est ajoute a l'agregat;
+  \item un epsilon approximatif est calcule pour documenter le compromis.
+\end{itemize}
+
+L'accountant utilise est volontairement leger et conservateur. Une production devrait remplacer cette approximation par Opacus, TensorFlow Privacy ou un accountant RDP auditable.
+
+\section{Architecture du projet}
+
+\begin{verbatim}
+Privacy-preserving ML/
++-- configs/config.json
++-- notebooks/01_privacy_preserving_workflow.ipynb
++-- reports/
+|   +-- experiment_results.json
+|   +-- privacy_report.md
+|   +-- executive_summary.txt
+|   +-- latex/
++-- scripts/run_experiment.py
++-- slides/presentation.md
++-- src/privacy_preserving_ml/
++-- tests/test_privacy_pipeline.py
+\end{verbatim}
+
+\begin{longtable}{p{0.27\linewidth}p{0.63\linewidth}}
+\toprule
+\textbf{Module} & \textbf{Responsabilite} \\
+\midrule
+\texttt{dataset.py} & Generation de donnees synthetiques non-IID par client. \\
+\texttt{model.py} & Regression logistique, entrainement SGD et metriques. \\
+\texttt{federated.py} & Simulation FedAvg et DP-FedAvg. \\
+\texttt{dp.py} & Clipping, bruit gaussien et approximation epsilon. \\
+\texttt{pipeline.py} & Orchestration des experiences et generation des rapports. \\
+\texttt{serialization.py} & Sauvegarde JSON des resultats. \\
+\bottomrule
+\end{longtable}
+
+\section{Donnees experimentales}
+
+Le dataset est synthetique et non-IID. Chaque client possede une distribution legerement differente via un decalage de features et un biais de label. Cette construction permet d'observer un scenario federe plausible tout en garantissant la reproductibilite.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lr}
+\toprule
+\textbf{Parametre} & \textbf{Valeur} \\
+\midrule
+Nombre de clients & 8 \\
+Exemples par client & 180 \\
+Exemples de test & 500 \\
+Features & 10 \\
+Seed & 42 \\
+\bottomrule
+\end{tabular}
+\caption{Configuration du dataset.}
+\end{table}
+
+\section{Protocole experimental}
+
+\subsection{Baseline centralise}
+
+Le baseline centralise regroupe toutes les donnees clients et entraine une regression logistique. Il sert de reference d'utility, mais ne preserve pas la confidentialite organisationnelle puisque les donnees sont centralisees.
+
+\subsection{FedAvg non prive}
+
+FedAvg non prive simule la decentralisation des donnees. Les donnees brutes restent locales, mais les updates ne sont ni clippees pour la privacy ni bruitees. Ce scenario a un epsilon infini: il ne fournit pas de garantie DP.
+
+\subsection{DP-FedAvg}
+
+DP-FedAvg applique:
+
+\begin{itemize}[leftmargin=*]
+  \item 24 rounds federes;
+  \item 5 clients selectionnes par round;
+  \item 2 epoques locales;
+  \item clipping L2 a 1.2;
+  \item noise multiplier a 1.1;
+  \item \(\delta = 10^{-5}\).
+\end{itemize}
+
+\section{Resultats}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Experience} & \textbf{Accuracy} & \textbf{F1} & \textbf{Epsilon} & \textbf{Communication} \\
+\midrule
+Centralized baseline & 0.790 & 0.791 & n/a & 0 bytes \\
+FedAvg non-prive & 0.806 & 0.810 & Infinity & 10560 bytes \\
+DP-FedAvg & 0.774 & 0.785 & 21.10 & 10560 bytes \\
+\bottomrule
+\end{tabular}
+\caption{Comparaison utility/privacy/communication.}
+\end{table}
+
+\subsection{Confusion matrices}
+
+\begin{center}
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Experience} & \textbf{TP} & \textbf{TN} & \textbf{FP} & \textbf{FN} \\
+\midrule
+Centralized baseline & 199 & 196 & 52 & 53 \\
+DP-FedAvg & 206 & 181 & 67 & 46 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Analyse}
+
+\subsection{Utility}
+
+FedAvg non prive obtient la meilleure accuracy du benchmark, avec 0.806. Cela montre que, sur ce dataset, la decentralisation ne penalise pas l'utility. DP-FedAvg descend a 0.774, soit une perte de 3,2 points d'accuracy par rapport a FedAvg non prive. Ce recul est attendu: le bruit DP protege les updates mais perturbe l'optimisation.
+
+\subsection{Privacy}
+
+FedAvg non prive est note avec un epsilon infini, car il n'offre pas de garantie DP. DP-FedAvg fournit un epsilon approximatif de 21.10 pour \(\delta = 10^{-5}\). Cet epsilon est plutot eleve pour une production stricte, mais il permet de formaliser le compromis et de montrer la mecanique complete: clipping, bruit, accounting et utility.
+
+\subsection{Communication}
+
+Les deux scenarios federes communiquent 10 560 bytes. Cette valeur est faible car le modele est une petite regression logistique. Dans des modeles profonds, la communication devient un enjeu majeur et motive des techniques additionnelles: compression de gradients, quantification des updates, sparsification ou selection adaptative des clients.
+
+\section{Qualite et reproductibilite}
+
+Le projet est concu pour etre relance facilement:
+
+\begin{verbatim}
+python scripts/run_experiment.py --config configs/config.json
+python -m unittest discover -s tests
+python -m compileall -q src scripts tests
+\end{verbatim}
+
+Les tests couvrent:
+
+\begin{itemize}[leftmargin=*]
+  \item la reproductibilite du dataset;
+  \item le respect de la norme apres clipping;
+  \item la diminution d'epsilon lorsque le bruit augmente;
+  \item l'execution d'un FedAvg avec DP.
+\end{itemize}
+
+\section{Limites}
+
+\begin{center}
+\begin{tabularx}{0.96\linewidth}{lXl}
+\toprule
+\textbf{Limite} & \textbf{Description} & \textbf{Mitigation} \\
+\midrule
+Dataset synthetique & Les resultats ne prouvent pas une performance metier. & Tester sur donnees reelles. \\
+Accountant approximatif & L'epsilon est utile pedagogiquement mais non certifiant. & Utiliser Opacus/RDP. \\
+Simulation locale & Tous les clients tournent dans un meme processus. & Integrer Flower. \\
+Modele simple & Regression logistique uniquement. & Tester MLP ou CNN. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Roadmap}
+
+\begin{enumerate}[leftmargin=*]
+  \item Integrer Flower pour simuler des clients separes.
+  \item Remplacer l'accountant par Opacus ou TensorFlow Privacy.
+  \item Ajouter une attaque de membership inference pour evaluer le risque.
+  \item Tester une grille de noise multipliers et tracer une courbe utility/privacy.
+  \item Ajouter une compression des updates pour reduire le cout de communication.
+\end{enumerate}
+
+\section{Conclusion}
+
+Le projet livre un prototype complet de privacy-preserving ML. Il couvre le baseline centralise, FedAvg, DP-FedAvg, les metriques d'utility, le budget privacy et le cout de communication. La solution est reproductible, testee et documentee. DP-FedAvg constitue le livrable principal: il montre clairement comment passer d'un apprentissage federe simple a une approche formellement orientee confidentialite.
+
+\callout{branddark}{softgreen}{Conclusion operationnelle: le prototype satisfait les exigences du mini-projet et fournit une base solide pour une extension vers Flower et Opacus.}
+
+\newpage
+\appendix
+
+\section{Annexe A -- Commandes}
+
+\begin{verbatim}
+python scripts/run_experiment.py --config configs/config.json
+python -m unittest discover -s tests
+python -m compileall -q src scripts tests
+
+cd reports/latex
+pdflatex -interaction=nonstopmode rapport_privacy_preserving_ml.tex
+pdflatex -interaction=nonstopmode rapport_privacy_preserving_ml.tex
+\end{verbatim}
+
+\section{Annexe B -- Livrables}
+
+\begin{longtable}{p{0.37\linewidth}p{0.53\linewidth}}
+\toprule
+\textbf{Fichier} & \textbf{Role} \\
+\midrule
+\texttt{reports/experiment\_results.json} & Resultats complets machine-readable. \\
+\texttt{reports/privacy\_report.md} & Rapport experimental court. \\
+\texttt{reports/executive\_summary.txt} & Synthese executive. \\
+\texttt{reports/latex/rapport\_privacy\_preserving\_ml.tex} & Source LaTeX. \\
+\texttt{reports/latex/rapport\_privacy\_preserving\_ml.pdf} & Rapport final compile. \\
+\texttt{slides/presentation.md} & Slides de presentation. \\
+\texttt{notebooks/01\_privacy\_preserving\_workflow.ipynb} & Notebook reproductible. \\
+\bottomrule
+\end{longtable}
+
+\end{document}
+

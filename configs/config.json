@@ -1,0 +1,24 @@
+{
+  "dataset": {
+    "n_clients": 8,
+    "samples_per_client": 180,
+    "test_samples": 500,
+    "n_features": 10,
+    "random_state": 42
+  },
+  "centralized": {
+    "epochs": 30,
+    "learning_rate": 0.08
+  },
+  "federated": {
+    "rounds": 24,
+    "clients_per_round": 5,
+    "local_epochs": 2,
+    "learning_rate": 0.08,
+    "clip_norm": 1.2,
+    "noise_multiplier": 1.1,
+    "delta": 0.00001,
+    "random_state": 42
+  }
+}
+

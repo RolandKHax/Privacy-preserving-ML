@@ -1,0 +1,17 @@
+Synthese executive - Privacy-preserving ML
+
+Objectif:
+Prototyper un apprentissage preserveur de vie privee en comparant un baseline centralise, un entrainement federe FedAvg et un DP-FedAvg client-level.
+
+Resultats:
+- Centralized baseline: accuracy 0.790, F1 0.791.
+- FedAvg non-prive: accuracy 0.806, F1 0.810, epsilon Infinity.
+- DP-FedAvg: accuracy 0.774, F1 0.785, epsilon 21.10 pour delta 1e-5.
+- Cout de communication federe: 10 560 bytes.
+
+Decision recommandee:
+Utiliser DP-FedAvg comme prototype privacy-preserving, en documentant clairement le compromis utility/privacy et la nature approximative de l'accountant DP.
+
+Limites:
+Le dataset est synthetique, l'accountant epsilon est approximatif et une production devrait utiliser Opacus, TensorFlow Privacy ou un accountant RDP auditable.
+
